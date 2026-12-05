@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
+
+class ConversationSplit extends StatefulWidget {
+  final Widget devices;
+  final Widget chat;
+  final PersistenceService? preferences;
+  const ConversationSplit({super.key, required this.devices, required this.chat, this.preferences});
+  @override
+  State<ConversationSplit> createState() => _ConversationSplitState();
+}
+
+class _ConversationSplitState extends State<ConversationSplit> {
+  // At 884 logical pixels, the navigation rail occupies 54 and the
+  // device column takes 242 before the eight-pixel resize handle.
+  static const defaultFraction = 242 / (884 - 54);
+  late double fraction = widget.preferences?.getConversationSplitFraction() ?? defaultFraction;
+  double dragOrigin = 0;
+  void saveFraction() {
+    widget.preferences?.setConversationSplitFraction(fraction);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final maxWidth = (c.maxWidth - 310).clamp(210.0, 420.0);
+      final width = (c.maxWidth * fraction).clamp(210.0, maxWidth);
+      final scale = (width / 300).clamp(.70, 1.0);
+      void resize(double delta) => setState(() => fraction = (width + delta).clamp(210.0, maxWidth) / c.maxWidth);
+      return Row(
+        children: [
+          SizedBox(
+            width: width,
+            child: FittedBox(
+              alignment: Alignment.topLeft,
+              fit: BoxFit.fill,
+              child: SizedBox(width: width / scale, height: c.maxHeight / scale, child: widget.devices),
+            ),
+          ),
+          Semantics(
+            label: '联系人栏宽度',
+            onIncrease: () {
+              resize(16);
+              saveFraction();
+            },
+            onDecrease: () {
+              resize(-16);
+              saveFraction();
+            },
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeColumn,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: (details) => dragOrigin = details.globalPosition.dx - width,
+                onHorizontalDragUpdate: (details) => resize(details.globalPosition.dx - dragOrigin - width),
+                onHorizontalDragEnd: (_) => saveFraction(),
+                onDoubleTap: () {
+                  setState(() => fraction = defaultFraction);
+                  saveFraction();
+                },
+                child: const SizedBox(width: 8, child: VerticalDivider(width: 1, thickness: 1)),
+              ),
+            ),
+          ),
+          Expanded(child: widget.chat),
+        ],
+      );
+    },
+  );
+}

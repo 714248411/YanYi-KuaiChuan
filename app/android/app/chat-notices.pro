@@ -1,0 +1,2 @@
+-keep class org.localsend.localsend_app.FastTransferApplication { public static boolean postChatNotification(java.lang.String, java.lang.String); }
+-keepclassmembers class org.localsend.localsend_app.FastTransferApplication { public static boolean deleteReceivedDocument(java.lang.String); }
